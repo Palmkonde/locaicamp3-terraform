@@ -13,16 +13,16 @@ data "vsphere_compute_cluster" "cluster" {
   datacenter_id = data.vsphere_datacenter.dc.id
 }
 
-# data "vsphere_network" "network" {
-#  name          = "opns-DPortGroup"
-#  datacenter_id = data.vsphere_datacenter.dc.id
-#}
-
-data "vsphere_network" "student_net" {
-  for_each      = toset([for i in range(1, 8) : "dPG-Student${i}"])
-  name          = each.key
+data "vsphere_network" "network" {
+  name          = "VM Network"
   datacenter_id = data.vsphere_datacenter.dc.id
 }
+
+# data "vsphere_network" "student_net" {
+#   for_each      = toset([for i in range(1, 8) : "dPG-Student${i}"])
+#   name          = each.key
+#   datacenter_id = data.vsphere_datacenter.dc.id
+# }
 
 # Load VM Template
 data "vsphere_virtual_machine" "template" {
@@ -31,8 +31,8 @@ data "vsphere_virtual_machine" "template" {
 }
 
 # Create a folder for VMs 
-resource "vsphere_folder" "test_folder" {
-  path          = "open-vpn"
+resource "vsphere_folder" "basic_linux" {
+  path          = "basic-linux"
   datacenter_id = data.vsphere_datacenter.dc.id
   type          = "vm"
 }
@@ -40,7 +40,7 @@ resource "vsphere_folder" "test_folder" {
 # Create ONE VM
 resource "vsphere_virtual_machine" "vm" {
   count = 7
-  name  = "open-vpn-Student${count.index + 1}"
+  name  = "basic-linux-${count.index + 1}"
   # name             = var.vm_name
   resource_pool_id = data.vsphere_compute_cluster.cluster.resource_pool_id
   datastore_id     = data.vsphere_datastore.datastore.id
@@ -49,8 +49,13 @@ resource "vsphere_virtual_machine" "vm" {
   memory   = var.vm_memory
   guest_id = "debian12_64Guest"
 
+  # network_interface {
+  #   network_id   = data.vsphere_network.student_net["dPG-Student${count.index + 1}"].id
+  #   adapter_type = "vmxnet3"
+  # }
+
   network_interface {
-    network_id   = data.vsphere_network.student_net["dPG-Student${count.index + 1}"].id
+    network_id   = data.vsphere_network.network.id
     adapter_type = "vmxnet3"
   }
 
@@ -64,5 +69,9 @@ resource "vsphere_virtual_machine" "vm" {
     template_uuid = data.vsphere_virtual_machine.template.id
   }
 
-  folder = resource.vsphere_folder.test_folder.path
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  folder = resource.vsphere_folder.basic_linux.path
 }
