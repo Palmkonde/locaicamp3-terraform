@@ -1,0 +1,33 @@
+# --- Terraform Core Files ---
+# Local-only plan files (binary, machine-specific)
+*.tfplan
+
+# State files (contain secrets, resource metadata)
+*.tfstate
+*.tfstate.*
+
+# Crash logs (debug info)
+crash.log
+
+# Local Terraform working directory
+.terraform/
+.terraform.*
+
+# Variable override files (often contain secrets)
+terraform.tfvars
+terraform.tfvars.json
+*.auto.tfvars
+
+# Sensitive environment-specific files
+*.pem
+*.key
+*.crt
+
+# Output JSON from terraform show (optional)
+*.json
+
+# Ignore backup files created by editors
+*.bak
+*.swp
+*~
+
