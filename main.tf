@@ -31,7 +31,7 @@ data "vsphere_virtual_machine" "template" {
 }
 
 # Create a folder for VMs 
-resource "vsphere_folder" "basic_linux" {
+data "vsphere_folder" "basic_linux" {
   path          = "basic-linux"
   datacenter_id = data.vsphere_datacenter.dc.id
   type          = "vm"
@@ -71,7 +71,53 @@ resource "vsphere_virtual_machine" "vm" {
 
   lifecycle {
     prevent_destroy = true
+    ignore_changes  = all
   }
 
   folder = resource.vsphere_folder.basic_linux.path
+}
+
+resource "vsphere_folder" "sys_harden" {
+  path          = "sys-harden"
+  datacenter_id = data.vsphere_datacenter.dc.id
+  type          = "vm"
+
+}
+
+resource "vsphere_virtual_machine" "syshardening" {
+  count = 7
+  name  = "sys-harden${count.index + 1}"
+  # name             = var.vm_name
+  resource_pool_id = data.vsphere_compute_cluster.cluster.resource_pool_id
+  datastore_id     = data.vsphere_datastore.datastore.id
+
+  num_cpus = var.vm_cpu
+  memory   = var.vm_memory
+  guest_id = "other6xLinux64Guest"
+
+  # network_interface {
+  #   network_id   = data.vsphere_network.student_net["dPG-Student${count.index + 1}"].id
+  #   adapter_type = "vmxnet3"
+  # }
+
+  network_interface {
+    network_id   = data.vsphere_network.network.id
+    adapter_type = "vmxnet3"
+  }
+
+  disk {
+    label            = "disk0"
+    size             = data.vsphere_virtual_machine.template.disks[0].size
+    thin_provisioned = true # Disk grows as needed
+  }
+
+  clone {
+    template_uuid = data.vsphere_virtual_machine.template.id
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  folder = resource.vsphere_folder.sys_harden.path
 }
